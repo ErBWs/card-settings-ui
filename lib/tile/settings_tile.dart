@@ -76,15 +76,10 @@ class SettingsTile<T> extends AbstractSettingsTile {
     tileType = SettingsTileType.checkboxTile;
   }
 
-  /// Creates a radio tile.
-  ///
-  /// Pass [groupValue] and [onChanged] to manage selection per tile, as in
-  /// card_settings_ui 2.x. When both are omitted, selection is managed by the
-  /// nearest [RadioGroup] ancestor, e.g. via [SettingsRadioSection].
   SettingsTile.radioTile({
     required this.radioValue,
-    this.groupValue,
-    this.onChanged,
+    required this.groupValue,
+    required this.onChanged,
     this.leading,
     this.trailing,
     required this.title,
@@ -160,16 +155,8 @@ class SettingsTile<T> extends AbstractSettingsTile {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(
-              settingsTileInfo.isTopTile
-                  ? settingsTileInfo.outerRadius
-                  : settingsTileInfo.innerRadius,
-            ),
-            bottom: Radius.circular(
-              settingsTileInfo.isBottomTile
-                  ? settingsTileInfo.outerRadius
-                  : settingsTileInfo.innerRadius,
-            ),
+            top: Radius.circular(settingsTileInfo.isTopTile ? 20 : 3),
+            bottom: Radius.circular(settingsTileInfo.isBottomTile ? 20 : 3),
           ),
           child: buildTileContent(context),
         ),
@@ -264,13 +251,8 @@ class SettingsTile<T> extends AbstractSettingsTile {
             padding: const EdgeInsets.only(right: 12),
             child: Radio<T>(
               value: radioValue,
-              // Tile-level radio state is deprecated on Flutter 3.35+ in favor
-              // of a RadioGroup ancestor; the tile keeps its original API.
-              // ignore: deprecated_member_use
               groupValue: groupValue,
-              // ignore: deprecated_member_use
               onChanged: (enabled) ? onChanged : null,
-              enabled: enabled,
             ),
           ),
         if (value != null)
@@ -292,13 +274,11 @@ class SettingsTile<T> extends AbstractSettingsTile {
   }
 
   Widget buildTileContent(BuildContext context) {
-    final settingsTileInfo = SettingsTileInfo.of(context);
     // You need to wrap Ink widgets with Material to clip it properly.
     return Material(
-      color: settingsTileInfo.backgroundColor ??
-          (Theme.of(context).brightness == Brightness.light
-              ? Theme.of(context).colorScheme.surfaceContainerLowest
-              : Theme.of(context).colorScheme.surfaceContainerHigh),
+      color: Theme.of(context).brightness == Brightness.light
+          ? Theme.of(context).colorScheme.surfaceContainerLowest
+          : Theme.of(context).colorScheme.surfaceContainerHigh,
       child: InkWell(
         onTap: (enabled)
             ? () {
@@ -310,11 +290,6 @@ class SettingsTile<T> extends AbstractSettingsTile {
                 }
                 if (onChanged != null) {
                   onChanged!.call(radioValue);
-                } else if (tileType == SettingsTileType.radioTile) {
-                  // Selection managed by a RadioGroup ancestor, e.g. via
-                  // SettingsRadioSection, when groupValue/onChanged are
-                  // omitted.
-                  RadioGroup.maybeOf<T>(context)?.onChanged(radioValue);
                 }
               }
             : () {},

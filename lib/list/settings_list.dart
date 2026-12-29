@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:card_settings_ui/section/abstract_settings_section.dart';
 
-/// A vertically scrolling, width-constrained list of settings sections.
 class SettingsList extends StatelessWidget {
   const SettingsList({
     required this.sections,
@@ -9,13 +9,13 @@ class SettingsList extends StatelessWidget {
     this.physics,
     this.contentPadding,
     super.key,
-  }) : assert(maxWidth == null || maxWidth > 0);
+  });
 
-  final List<Widget> sections;
   final bool shrinkWrap;
   final double? maxWidth;
   final ScrollPhysics? physics;
   final EdgeInsetsGeometry? contentPadding;
+  final List<AbstractSettingsSection> sections;
 
   @override
   Widget build(BuildContext context) {
@@ -24,12 +24,15 @@ class SettingsList extends StatelessWidget {
       shrinkWrap: shrinkWrap,
       itemCount: sections.length,
       padding: contentPadding ?? const EdgeInsets.symmetric(vertical: 20),
-      itemBuilder: (context, index) => Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth ?? double.infinity),
-          child: sections[index],
-        ),
-      ),
+      itemBuilder: (BuildContext context, int index) {
+        return Align(
+          alignment: Alignment.center,
+          child: Container(
+            constraints: BoxConstraints(maxWidth: maxWidth ?? double.infinity),
+            child: sections[index],
+          ),
+        );
+      },
     );
   }
 }
