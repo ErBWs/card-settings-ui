@@ -1,6 +1,7 @@
 ## 3.0.0
 
 * feat: support adaptive layout.
+* chore: adjust color and spacing according to compose material token.
 
 ## 2.0.1
 
