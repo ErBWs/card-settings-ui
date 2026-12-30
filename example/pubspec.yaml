@@ -37,6 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   card_settings_ui:
     path: ../
+  go_router: ^17.5.0
 
 dev_dependencies:
   flutter_test:

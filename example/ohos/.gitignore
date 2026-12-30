@@ -14,6 +14,7 @@
 /package.json
 /package-lock.json
 
+.sign
 **/src/main/resources/rawfile/flutter_assets/
 **/libs/**/libapp.so
 **/libs/**/libflutter.so

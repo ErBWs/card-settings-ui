@@ -18,8 +18,8 @@ A card based settings ui for flutter. Inspired by [settings_ui](https://pub.dev/
 
 ```yaml
 dependencies:
-  card_settings_ui: ^2.0.1
- ```  
+  card_settings_ui: ^3.0.0
+```  
 
 2. Import the `card_settings_ui` package.
 
@@ -29,7 +29,7 @@ import 'package:card_settings_ui/card_settings_ui.dart';
 
 ## Basic Usage:
 
-The usage is almost the same as [settings_ui](https://pub.dev/packages/settings_ui).
+The usage is almost the same as [settings_ui](https://pub.dev/packages/settings_ui), checkout Wiki for more usage. 
 
 > [!IMPORTANT]
 >

@@ -1,3 +1,7 @@
+## 3.0.0
+
+* feat: support adaptive layout.
+
 ## 2.0.1
 
 * chore: more Android 16 QPR like appearance.

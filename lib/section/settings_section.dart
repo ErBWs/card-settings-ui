@@ -32,7 +32,7 @@ class SettingsSection extends AbstractSettingsSection {
                 style: TextStyle(
                   fontSize: 13,
                   color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
                 child: title!,
               ),
@@ -45,7 +45,7 @@ class SettingsSection extends AbstractSettingsSection {
                 style: TextStyle(
                   fontSize: 13,
                   color: Theme.of(context).hintColor,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
                 child: bottomInfo!,
               ),

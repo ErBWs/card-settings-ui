@@ -9,6 +9,7 @@ enum SettingsTileType {
   navigationTile,
   checkboxTile,
   radioTile,
+  sliderTile,
 }
 
 class SettingsTile<T> extends AbstractSettingsTile {
@@ -93,6 +94,30 @@ class SettingsTile<T> extends AbstractSettingsTile {
     tileType = SettingsTileType.radioTile;
   }
 
+  SettingsTile.slider({
+    required this.title,
+    required double value,
+    required Function(double)? onChanged,
+    this.min = 0.0,
+    this.max = 1.0,
+    this.divisions,
+    String? valueLabel,
+    this.leading,
+    this.trailing,
+    this.description,
+    this.enabled = true,
+    super.key,
+  }) {
+    onPressed = null;
+    onToggle = null;
+    this.onChanged = null;
+    initialValue = null;
+    this.value = Text(valueLabel ?? value.toString());
+    sliderValue = value;
+    onSliderChanged = onChanged;
+    tileType = SettingsTileType.sliderTile;
+  }
+
   /// The widget at the beginning of the tile
   final Widget? leading;
 
@@ -115,6 +140,9 @@ class SettingsTile<T> extends AbstractSettingsTile {
   /// A function that is called by tap on a radio button
   late final Function(T?)? onChanged;
 
+  /// A function that is called by dragging a slider
+  late final Function(double)? onSliderChanged;
+
   /// The text displayed at the end of the tile
   late final Widget? value;
 
@@ -129,6 +157,18 @@ class SettingsTile<T> extends AbstractSettingsTile {
 
   /// Whether this tile is clickable
   late final bool enabled;
+
+  /// The double value used by slider
+  late final double sliderValue;
+
+  /// The minimum value of the slider
+  late final double min;
+
+  /// The maximum value of the slider
+  late final double max;
+
+  /// The number of discrete divisions of the slider
+  late final int? divisions;
 
   late final SettingsTileType tileType;
 
@@ -182,7 +222,9 @@ class SettingsTile<T> extends AbstractSettingsTile {
   Widget buildTitle(BuildContext context) {
     return Padding(
       padding: EdgeInsetsDirectional.symmetric(
-        vertical: description != null ? 17 : 24,
+        vertical: tileType == SettingsTileType.sliderTile
+            ? 0
+            : (description != null ? 17 : 24),
         horizontal: 16,
       ),
       child: Column(
@@ -194,7 +236,7 @@ class SettingsTile<T> extends AbstractSettingsTile {
               color: enabled
                   ? Theme.of(context).colorScheme.onSurface
                   : Theme.of(context).disabledColor,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 15,
             ),
             child: title,
@@ -273,47 +315,76 @@ class SettingsTile<T> extends AbstractSettingsTile {
     );
   }
 
+  Widget buildSlider(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+      child: SliderTheme(
+        data: SliderTheme.of(context).copyWith(year2023: false),
+        child: Slider(
+          value: sliderValue,
+          min: min,
+          max: max,
+          divisions: divisions,
+          padding: EdgeInsets.zero,
+          showValueIndicator: ShowValueIndicator.never,
+          onChanged: (enabled) ? onSliderChanged : null,
+        ),
+      ),
+    );
+  }
+
   Widget buildTileContent(BuildContext context) {
+    final content = Row(
+      children: [
+        if (leading != null) buildLeading(context),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(
+                  top: tileType == SettingsTileType.sliderTile ? 16 : 0,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: buildTitle(context)),
+                    buildTrailing(context),
+                  ],
+                ),
+              ),
+              if (tileType == SettingsTileType.sliderTile)
+                buildSlider(context),
+            ],
+          ),
+        ),
+      ],
+    );
+
     // You need to wrap Ink widgets with Material to clip it properly.
     return Material(
       color: Theme.of(context).brightness == Brightness.light
           ? Theme.of(context).colorScheme.surfaceContainerLowest
           : Theme.of(context).colorScheme.surfaceContainerHigh,
-      child: InkWell(
-        onTap: (enabled)
-            ? () {
-                if (onPressed != null) {
-                  onPressed!.call(context);
-                }
-                if (onToggle != null) {
-                  onToggle!.call(null);
-                }
-                if (onChanged != null) {
-                  onChanged!.call(radioValue);
-                }
-              }
-            : () {},
-        mouseCursor: SystemMouseCursors.click,
-        child: Row(
-          children: [
-            if (leading != null) buildLeading(context),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: buildTitle(context)),
-                      buildTrailing(context),
-                    ],
-                  ),
-                ],
-              ),
+      child: tileType == SettingsTileType.sliderTile
+          ? content
+          : InkWell(
+              onTap: (enabled)
+                  ? () {
+                      if (onPressed != null) {
+                        onPressed!.call(context);
+                      }
+                      if (onToggle != null) {
+                        onToggle!.call(null);
+                      }
+                      if (onChanged != null) {
+                        onChanged!.call(radioValue);
+                      }
+                    }
+                  : () {},
+              mouseCursor: SystemMouseCursors.click,
+              child: content,
             ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -18,8 +18,8 @@
 
 ```yaml
 dependencies:  
-  card_settings_ui: ^2.0.1
- ```  
+  card_settings_ui: ^3.0.0
+```  
 
 2. 导入 `card_settings_ui`。
 
@@ -29,7 +29,7 @@ import 'package:card_settings_ui/card_settings_ui.dart';
 
 ## 使用方法:
 
-用法与 [settings_ui](https://pub.dev/packages/settings_ui) 基本一致。
+用法与 [settings_ui](https://pub.dev/packages/settings_ui) 基本一致，可在 Wiki 中查看更多使用方法。
 
 > [!IMPORTANT]
 >

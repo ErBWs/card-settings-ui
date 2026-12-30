@@ -1,5 +1,8 @@
 library;
 
+export 'adaptive/settings_adaptive_layout.dart';
+export 'adaptive/settings_detail_scaffold.dart';
+export 'adaptive/settings_pane_scope.dart';
 export 'list/settings_list.dart';
 export 'section/abstract_settings_section.dart';
 export 'section/custom_settings_section.dart';
