@@ -185,6 +185,17 @@ class GeneralSettingsPage extends StatelessWidget {
       builder: (context, _) {
         return SettingsDetailScaffold(
           title: const Text('General'),
+          subtitle: const Text('Email density and display'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.restore_rounded),
+              tooltip: 'Reset defaults',
+              onPressed: () => state.update(() {
+                state.darkMode = false;
+                state.density = densityList[0];
+              }),
+            ),
+          ],
           body: SettingsList(
             maxWidth: 800,
             sections: [
@@ -238,6 +249,22 @@ class SecuritySettingsPage extends StatelessWidget {
       builder: (context, _) {
         return SettingsDetailScaffold(
           title: const Text('Security'),
+          subtitle: const Text('PIN and biometric unlock'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.info_outline_rounded),
+              tooltip: 'Security info',
+              onPressed: () {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text('Security settings are stored locally.'),
+                    ),
+                  );
+              },
+            ),
+          ],
           body: SettingsList(
             maxWidth: 800,
             sections: [
@@ -286,11 +313,22 @@ class SubtitleSettingsPage extends StatelessWidget {
       builder: (context, _) {
         return SettingsDetailScaffold(
           title: const Text('Subtitle'),
+          subtitle: const Text('Language and text size'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.restore_rounded),
+              tooltip: 'Reset subtitle settings',
+              onPressed: () => state.update(() {
+                state.isEnabled = true;
+                state.subtitleLanguage = subtitleLanguages[0];
+                state.size = 12.0;
+              }),
+            ),
+          ],
           body: SettingsList(
             maxWidth: 800,
             sections: [
               SettingsSection(
-                title: const Text('Subtitle'),
                 bottomInfo: const Text('Change font size'),
                 tiles: <SettingsTile>[
                   SettingsTile.switchTile(
@@ -338,6 +376,7 @@ class SubtitleLanguagePage extends StatelessWidget {
       builder: (context, _) {
         return SettingsDetailScaffold(
           title: const Text('Subtitle Language'),
+          subtitle: Text('Current: ${state.subtitleLanguage}'),
           body: SettingsList(
             maxWidth: 800,
             sections: [

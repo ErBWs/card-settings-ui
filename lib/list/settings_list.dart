@@ -17,6 +17,25 @@ class SettingsList extends StatelessWidget {
   final EdgeInsetsGeometry? contentPadding;
   final List<AbstractSettingsSection> sections;
 
+  Widget buildSliver(BuildContext context) {
+    return SliverPadding(
+      padding: contentPadding ?? const EdgeInsets.symmetric(vertical: 20),
+      sliver: SliverList.builder(
+        itemCount: sections.length,
+        itemBuilder: (BuildContext context, int index) {
+          return Align(
+            alignment: Alignment.center,
+            child: Container(
+              constraints:
+                  BoxConstraints(maxWidth: maxWidth ?? double.infinity),
+              child: sections[index],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView.builder(

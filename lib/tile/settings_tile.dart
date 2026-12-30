@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:card_settings_ui/tile/abstract_settings_tile.dart';
 import 'package:card_settings_ui/tile/settings_tile_info.dart';
@@ -172,11 +171,6 @@ class SettingsTile<T> extends AbstractSettingsTile {
 
   late final SettingsTileType tileType;
 
-  final bool isDesktop = !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.linux ||
-          defaultTargetPlatform == TargetPlatform.windows);
-
   static const WidgetStateProperty<Icon> thumbIcon =
       WidgetStateProperty<Icon>.fromMap(
     <WidgetStatesConstraint, Icon>{
@@ -195,19 +189,19 @@ class SettingsTile<T> extends AbstractSettingsTile {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(settingsTileInfo.isTopTile ? 20 : 3),
-            bottom: Radius.circular(settingsTileInfo.isBottomTile ? 20 : 3),
+            top: Radius.circular(settingsTileInfo.isTopTile ? 16 : 4),
+            bottom: Radius.circular(settingsTileInfo.isBottomTile ? 16 : 4),
           ),
           child: buildTileContent(context),
         ),
-        if (settingsTileInfo.needDivider) SizedBox(height: 2),
+        if (settingsTileInfo.needDivider) const SizedBox(height: 2),
       ],
     );
   }
 
   Widget buildLeading(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16.0),
+      padding: const EdgeInsetsDirectional.only(start: 16),
       child: IconTheme.merge(
         data: IconThemeData(
           color: enabled
@@ -264,12 +258,12 @@ class SettingsTile<T> extends AbstractSettingsTile {
       children: [
         if (trailing != null)
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsetsDirectional.only(end: 16),
             child: trailing!,
           ),
         if (tileType == SettingsTileType.switchTile)
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsetsDirectional.only(end: 12),
             child: Transform.scale(
               scale: 0.85,
               child: Switch(
@@ -281,7 +275,7 @@ class SettingsTile<T> extends AbstractSettingsTile {
           ),
         if (tileType == SettingsTileType.checkboxTile)
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsetsDirectional.only(end: 12),
             child: Checkbox(
               tristate: true,
               value: initialValue,
@@ -290,7 +284,7 @@ class SettingsTile<T> extends AbstractSettingsTile {
           ),
         if (tileType == SettingsTileType.radioTile)
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsetsDirectional.only(end: 12),
             child: Radio<T>(
               value: radioValue,
               groupValue: groupValue,
@@ -299,7 +293,7 @@ class SettingsTile<T> extends AbstractSettingsTile {
           ),
         if (value != null)
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsetsDirectional.only(end: 16),
             child: DefaultTextStyle(
               style: TextStyle(
                 color: enabled
@@ -364,8 +358,8 @@ class SettingsTile<T> extends AbstractSettingsTile {
     // You need to wrap Ink widgets with Material to clip it properly.
     return Material(
       color: Theme.of(context).brightness == Brightness.light
-          ? Theme.of(context).colorScheme.surfaceContainerLowest
-          : Theme.of(context).colorScheme.surfaceContainerHigh,
+          ? Theme.of(context).colorScheme.onInverseSurface
+          : Theme.of(context).colorScheme.surfaceContainer,
       child: tileType == SettingsTileType.sliderTile
           ? content
           : InkWell(

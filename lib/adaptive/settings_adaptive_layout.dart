@@ -136,7 +136,9 @@ class SettingsAdaptiveLayout<T> extends StatelessWidget {
       scrolledUnderElevation: 0,
       title: title,
       leading: leading,
-      actions: actions,
+      actions: (actions == null || actions!.isEmpty)
+          ? actions
+          : [...actions!, const SizedBox(width: 8)],
     );
   }
 
@@ -328,7 +330,7 @@ class _SettingsCategoryRail<T> extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(
+        padding: EdgeInsetsDirectional.fromSTEB(
           0,
           4 + mediaPadding.top,
           0,
@@ -339,7 +341,7 @@ class _SettingsCategoryRail<T> extends StatelessWidget {
             if (group.categories.isNotEmpty) ...[
               if (group.title != null && group.title!.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 20, 8),
+                  padding: const EdgeInsetsDirectional.fromSTEB(28, 16, 20, 8),
                   child: Text(
                     group.title!,
                     style: textTheme.titleSmall?.copyWith(

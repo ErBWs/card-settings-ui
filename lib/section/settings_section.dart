@@ -23,6 +23,7 @@ class SettingsSection extends AbstractSettingsSection {
       padding:
           margin ?? EdgeInsetsDirectional.only(start: 16, end: 16, bottom: 16),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (title != null)
@@ -56,19 +57,18 @@ class SettingsSection extends AbstractSettingsSection {
   }
 
   Widget get tileList {
-    return ListView.builder(
-      shrinkWrap: true,
-      itemCount: tiles.length,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      itemBuilder: (BuildContext context, int index) {
-        return SettingsTileInfo(
-          isTopTile: index == 0,
-          isBottomTile: index == tiles.length - 1,
-          needDivider: index != tiles.length - 1,
-          child: tiles[index],
-        );
-      },
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int index = 0; index < tiles.length; index++)
+          SettingsTileInfo(
+            isTopTile: index == 0,
+            isBottomTile: index == tiles.length - 1,
+            needDivider: index != tiles.length - 1,
+            child: tiles[index],
+          ),
+      ],
     );
   }
 }
