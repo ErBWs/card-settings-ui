@@ -18,7 +18,7 @@
 
 ```yaml
 dependencies:  
-  card_settings_ui: ^3.0.0
+  card_settings_ui: ^3.1.0
 ```  
 
 2. 导入 `card_settings_ui`。

@@ -1,6 +1,11 @@
+## 3.1.0
+
+* feat: add add `SettingsTile.textField` support.
+
 ## 3.0.0
 
 * feat: support adaptive layout.
+* feat: add add `SettingsTile.slider` support.
 * chore: adjust color and spacing according to compose material token.
 
 ## 2.0.1

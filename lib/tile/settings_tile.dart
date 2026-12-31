@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:card_settings_ui/tile/abstract_settings_tile.dart';
 import 'package:card_settings_ui/tile/settings_tile_info.dart';
+import 'package:card_settings_ui/tile/settings_tile_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 
 enum SettingsTileType {
   simpleTile,
@@ -12,44 +14,7 @@ enum SettingsTileType {
   checkboxTile,
   radioTile,
   sliderTile,
-}
-
-/// Compose Material 3 Expressive tokens for `SegmentedListItem` and controls.
-abstract final class _M3ESpec {
-  // ListTokens / MeasurementTokens
-  static const double minHeight = 72.0; // ItemTwoLineContainerHeight
-  static const double horizontalPadding = 16.0; // ItemLeading/TrailingSpace
-  static const double verticalPadding = 10.0; // ItemTop/BottomSpace
-  static const double betweenSpace = 12.0; // ItemBetweenSpace
-  static const double segmentedGap = 2.0; // SegmentedGap
-
-  // ShapeTokens
-  static const double outerRadius = 16.0; // ContainerShape / Pressed / Selected / Focused
-  static const double innerRadius = 4.0; // ItemContainerExpressiveShape
-  static const double hoverRadius = 12.0; // ItemHoveredContainerExpressiveShape
-
-  // Icon & StateLayerTokens
-  static const double iconSize = 24.0;
-  static const double disabledOpacity = 0.38;
-  static const double hoverOpacity = 0.08;
-  static const double focusOpacity = 0.10;
-  static const double pressedOpacity = 0.10;
-
-  // ExpressiveMotionTokens
-  static final SpringDescription fastSpatial =
-      SpringDescription.withDampingRatio(mass: 1.0, stiffness: 800.0, ratio: 0.6);
-  static final SpringDescription defaultEffects =
-      SpringDescription.withDampingRatio(mass: 1.0, stiffness: 1600.0, ratio: 1.0);
-
-  // Switch / Checkbox / Radio / Slider tokens
-  static const double switchWidth = 52.0;
-  static const double switchHeight = 32.0;
-  static const double controlSplashRadius = 20.0; // StateLayerSize (40dp) / 2
-  static const double radioStrokeWidth = 2.0;
-  static const double radioInnerRadius = 5.0; // 10dp inner dot, 20dp outer ring
-  static const double sliderTrackHeight = 16.0;
-  static const double sliderHandleWidth = 4.0;
-  static const double sliderTrackGap = 8.0; // thumbWidth/2 (2) + handleGap (6)
+  textFieldTile,
 }
 
 class SettingsTile<T> extends AbstractSettingsTile {
@@ -158,6 +123,39 @@ class SettingsTile<T> extends AbstractSettingsTile {
     tileType = SettingsTileType.sliderTile;
   }
 
+  SettingsTile.textField({
+    required this.title,
+    this.controller,
+    this.initialText,
+    this.hintText,
+    this.helperText,
+    this.errorText,
+    this.suffixIcon,
+    Function(String)? onChanged,
+    Function(String)? onSubmitted,
+    this.validator,
+    this.keyboardType,
+    this.textInputAction,
+    this.obscureText = false,
+    this.leading,
+    this.trailing,
+    this.enabled = true,
+    super.key,
+  })  : assert(
+          controller == null || initialText == null,
+          'Cannot provide both controller and initialText.',
+        ),
+        description = null {
+    onPressed = null;
+    onToggle = null;
+    this.onChanged = null;
+    initialValue = null;
+    value = null;
+    onTextChanged = onChanged;
+    onTextSubmitted = onSubmitted;
+    tileType = SettingsTileType.textFieldTile;
+  }
+
   /// The widget at the beginning of the tile
   final Widget? leading;
 
@@ -182,6 +180,12 @@ class SettingsTile<T> extends AbstractSettingsTile {
 
   /// A function that is called by dragging a slider
   late final Function(double)? onSliderChanged;
+
+  /// A function that is called when the text field value changes
+  late final Function(String)? onTextChanged;
+
+  /// A function that is called when the user submits the text field
+  late final Function(String)? onTextSubmitted;
 
   /// The text displayed at the end of the tile
   late final Widget? value;
@@ -210,6 +214,36 @@ class SettingsTile<T> extends AbstractSettingsTile {
   /// The number of discrete divisions of the slider
   late final int? divisions;
 
+  /// Optional controller for [SettingsTile.textField]
+  late final TextEditingController? controller;
+
+  /// Initial text for [SettingsTile.textField] when [controller] is omitted
+  late final String? initialText;
+
+  /// Placeholder text for [SettingsTile.textField]
+  late final String? hintText;
+
+  /// Supporting text displayed below [SettingsTile.textField]
+  late final String? helperText;
+
+  /// Error text displayed below [SettingsTile.textField]
+  late final String? errorText;
+
+  /// Optional trailing icon inside [SettingsTile.textField]
+  late final Widget? suffixIcon;
+
+  /// Optional form validator for [SettingsTile.textField]
+  late final FormFieldValidator<String>? validator;
+
+  /// Keyboard type for [SettingsTile.textField]
+  late final TextInputType? keyboardType;
+
+  /// Action button on the soft keyboard for [SettingsTile.textField]
+  late final TextInputAction? textInputAction;
+
+  /// Whether to hide the text being edited in [SettingsTile.textField]
+  late final bool obscureText;
+
   late final SettingsTileType tileType;
 
   static const WidgetStateProperty<Icon> thumbIcon =
@@ -227,12 +261,14 @@ class SettingsTile<T> extends AbstractSettingsTile {
       };
 
   bool get _isInteractive => switch (tileType) {
-        SettingsTileType.simpleTile || SettingsTileType.navigationTile =>
+        SettingsTileType.simpleTile ||
+        SettingsTileType.navigationTile =>
           onPressed != null,
-        SettingsTileType.switchTile || SettingsTileType.checkboxTile =>
+        SettingsTileType.switchTile ||
+        SettingsTileType.checkboxTile =>
           onToggle != null,
         SettingsTileType.radioTile => onChanged != null,
-        SettingsTileType.sliderTile => false,
+        SettingsTileType.sliderTile || SettingsTileType.textFieldTile => false,
       };
 
   void _handleTap(BuildContext context) {
@@ -242,114 +278,6 @@ class SettingsTile<T> extends AbstractSettingsTile {
     onChanged?.call(radioValue);
   }
 
-  Widget? _buildControl(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return switch (tileType) {
-      SettingsTileType.switchTile => SizedBox(
-          width: _M3ESpec.switchWidth,
-          height: _M3ESpec.switchHeight,
-          child: OverflowBox(
-            minWidth: _M3ESpec.switchWidth,
-            maxWidth: _M3ESpec.switchWidth,
-            minHeight: 40.0,
-            maxHeight: 40.0,
-            child: Switch(
-              thumbIcon: thumbIcon,
-              value: initialValue ?? true,
-              onChanged: enabled ? onToggle : null,
-              padding: EdgeInsets.zero,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              splashRadius: _M3ESpec.controlSplashRadius,
-            ),
-          ),
-        ),
-      SettingsTileType.checkboxTile => Checkbox(
-          tristate: true,
-          value: initialValue,
-          onChanged: enabled ? onToggle : null,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-          splashRadius: _M3ESpec.controlSplashRadius,
-        ),
-      SettingsTileType.radioTile => RadioGroup<T>(
-          groupValue: groupValue,
-          onChanged: (newValue) {
-            if (enabled) onChanged?.call(newValue);
-          },
-          child: Radio<T>(
-            value: radioValue,
-            enabled: enabled && onChanged != null,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-            splashRadius: _M3ESpec.controlSplashRadius,
-            innerRadius:
-                const WidgetStatePropertyAll<double>(_M3ESpec.radioInnerRadius),
-            side: WidgetStateBorderSide.resolveWith((states) {
-              final Color color = states.contains(WidgetState.disabled)
-                  ? colorScheme.onSurface
-                      .withValues(alpha: _M3ESpec.disabledOpacity)
-                  : states.contains(WidgetState.selected)
-                      ? colorScheme.primary
-                      : (states.contains(WidgetState.pressed) ||
-                              states.contains(WidgetState.hovered) ||
-                              states.contains(WidgetState.focused))
-                          ? colorScheme.onSurface
-                          : colorScheme.onSurfaceVariant;
-              return BorderSide(
-                color: color,
-                width: _M3ESpec.radioStrokeWidth,
-                strokeAlign: BorderSide.strokeAlignOutside,
-              );
-            }),
-          ),
-        ),
-      _ => null,
-    };
-  }
-
-  Widget? _buildTrailing(BuildContext context) {
-    final control = _buildControl(context);
-    final items = <Widget>[
-      if (trailing != null) trailing!,
-      if (control != null) control,
-      if (value != null) value!,
-    ];
-    if (items.isEmpty) return null;
-    if (items.length == 1) return items.first;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (int i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(width: _M3ESpec.betweenSpace),
-          items[i],
-        ],
-      ],
-    );
-  }
-
-  Widget? _buildSlider(BuildContext context) {
-    if (tileType != SettingsTileType.sliderTile) return null;
-    return SliderTheme(
-      data: SliderTheme.of(context).copyWith(
-        year2023: false,
-        trackHeight: _M3ESpec.sliderTrackHeight,
-        trackGap: _M3ESpec.sliderTrackGap,
-        overlayShape: SliderComponentShape.noOverlay,
-      ),
-      child: Slider(
-        value: sliderValue,
-        min: min,
-        max: max,
-        divisions: divisions,
-        padding: const EdgeInsets.symmetric(
-          horizontal: _M3ESpec.sliderHandleWidth / 2,
-        ),
-        showValueIndicator: ShowValueIndicator.never,
-        onChanged: enabled ? onSliderChanged : null,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final info = SettingsTileInfo.of(context);
@@ -357,85 +285,56 @@ class SettingsTile<T> extends AbstractSettingsTile {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SegmentedTileContainer(
-          isTop: info.isTopTile,
-          isBottom: info.isBottomTile,
-          enabled: enabled,
-          selected: _isSelected,
-          interactive: _isInteractive,
-          onTap: _isInteractive ? () => _handleTap(context) : null,
-          leading: leading,
-          title: title,
-          description: description,
-          trailing: _buildTrailing(context),
-          slider: _buildSlider(context),
-        ),
-        if (info.needDivider) const SizedBox(height: _M3ESpec.segmentedGap),
+        _SegmentedTile<T>(tile: this, info: info),
+        if (info.needDivider)
+          const SizedBox(height: SettingsTileTokens.segmentedGap),
       ],
     );
   }
 }
 
-class _SegmentedTileContainer extends StatefulWidget {
-  const _SegmentedTileContainer({
-    required this.isTop,
-    required this.isBottom,
-    required this.enabled,
-    required this.selected,
-    required this.interactive,
-    required this.onTap,
-    required this.leading,
-    required this.title,
-    required this.description,
-    required this.trailing,
-    required this.slider,
-  });
+class _SegmentedTile<T> extends StatefulWidget {
+  const _SegmentedTile({required this.tile, required this.info});
 
-  final bool isTop;
-  final bool isBottom;
-  final bool enabled;
-  final bool selected;
-  final bool interactive;
-  final VoidCallback? onTap;
-  final Widget? leading;
-  final Widget title;
-  final Widget? description;
-  final Widget? trailing;
-  final Widget? slider;
+  final SettingsTile<T> tile;
+  final SettingsTileInfo info;
 
   @override
-  State<_SegmentedTileContainer> createState() =>
-      _SegmentedTileContainerState();
+  State<_SegmentedTile<T>> createState() => _SegmentedTileState<T>();
 }
 
-class _SegmentedTileContainerState extends State<_SegmentedTileContainer>
+class _SegmentedTileState<T> extends State<_SegmentedTile<T>>
     with TickerProviderStateMixin {
-  late final AnimationController _topRadius;
-  late final AnimationController _bottomRadius;
+  final _states = WidgetStatesController();
+  late final AnimationController _topR;
+  late final AnimationController _bottomR;
   late final AnimationController _selectedAnim;
+  TextEditingController? _textController;
+  FocusNode? _focusNode;
 
-  bool _pressed = false;
-  bool _hovered = false;
-  bool _focused = false;
   late double _targetTop;
   late double _targetBottom;
+  bool _fieldHovered = false;
+
+  SettingsTile<T> get _tile => widget.tile;
+  bool get _isTextField => _tile.tileType == SettingsTileType.textFieldTile;
+  bool get _canMorph => _tile._isInteractive || _isTextField;
 
   (double, double) _resolveRadii() {
-    final baseTop = widget.isTop ? _M3ESpec.outerRadius : _M3ESpec.innerRadius;
-    final baseBottom =
-        widget.isBottom ? _M3ESpec.outerRadius : _M3ESpec.innerRadius;
-    if (!widget.interactive) return (baseTop, baseBottom);
-    if (_pressed && widget.enabled) {
-      return (_M3ESpec.outerRadius, _M3ESpec.outerRadius);
+    const outer = SettingsTileTokens.outerRadius;
+    const inner = SettingsTileTokens.innerRadius;
+    final baseTop = widget.info.isTopTile ? outer : inner;
+    final baseBottom = widget.info.isBottomTile ? outer : inner;
+    if (!_canMorph) return (baseTop, baseBottom);
+
+    final s = _states.value;
+    if (_tile.enabled &&
+        (s.contains(WidgetState.pressed) || s.contains(WidgetState.focused))) {
+      return (outer, outer);
     }
-    if (widget.selected) {
-      return (_M3ESpec.outerRadius, _M3ESpec.outerRadius);
-    }
-    if (_focused && widget.enabled) {
-      return (_M3ESpec.outerRadius, _M3ESpec.outerRadius);
-    }
-    if (_hovered && widget.enabled) {
-      return (_M3ESpec.hoverRadius, _M3ESpec.hoverRadius);
+    if (_tile._isSelected) return (outer, outer);
+    if (_tile.enabled && s.contains(WidgetState.hovered)) {
+      return (SettingsTileTokens.hoverRadius, SettingsTileTokens.hoverRadius);
     }
     return (baseTop, baseBottom);
   }
@@ -443,38 +342,77 @@ class _SegmentedTileContainerState extends State<_SegmentedTileContainer>
   @override
   void initState() {
     super.initState();
+    _states.addListener(_onStatesChanged);
     final (top, bottom) = _resolveRadii();
     _targetTop = top;
     _targetBottom = bottom;
-    _topRadius = AnimationController.unbounded(vsync: this, value: _targetTop);
-    _bottomRadius =
-        AnimationController.unbounded(vsync: this, value: _targetBottom);
-    _selectedAnim = AnimationController(
-      vsync: this,
-      value: widget.selected ? 1.0 : 0.0,
-    );
+    _topR = AnimationController.unbounded(vsync: this, value: top);
+    _bottomR = AnimationController.unbounded(vsync: this, value: bottom);
+    _selectedAnim =
+        AnimationController(vsync: this, value: _tile._isSelected ? 1 : 0);
+    _syncTextResources(null);
+  }
+
+  void _syncTextResources(SettingsTile<T>? old) {
+    if (!_isTextField) {
+      _textController?.dispose();
+      _focusNode?.dispose();
+      _textController = null;
+      _focusNode = null;
+      return;
+    }
+    _focusNode ??= FocusNode();
+    if (_tile.controller != null) {
+      _textController?.dispose();
+      _textController = null;
+    } else if (_textController == null) {
+      _textController = TextEditingController(text: _tile.initialText);
+    } else if (old != null &&
+        _tile.initialText != old.initialText &&
+        _tile.initialText != _textController!.text) {
+      _textController!.text = _tile.initialText ?? '';
+    }
+  }
+
+  void _onStatesChanged() {
+    void apply() {
+      if (!mounted) return;
+      _syncRadii();
+      if (!_isTextField) return;
+      final s = _states.value;
+      final hov = _tile.enabled &&
+          s.contains(WidgetState.hovered) &&
+          !s.contains(WidgetState.focused);
+      if (hov != _fieldHovered) {
+        setState(() => _fieldHovered = hov);
+      }
+    }
+
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => apply());
+    } else {
+      apply();
+    }
   }
 
   @override
-  void didUpdateWidget(covariant _SegmentedTileContainer oldWidget) {
+  void didUpdateWidget(covariant _SegmentedTile<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled || !widget.interactive) {
-      _pressed = _hovered = _focused = false;
-    }
+    _syncTextResources(oldWidget.tile);
+    if (!_tile.enabled || !_canMorph) _fieldHovered = false;
     _syncRadii();
-    if (oldWidget.selected != widget.selected) {
-      final target = widget.selected ? 1.0 : 0.0;
+    if (oldWidget.tile._isSelected != _tile._isSelected) {
+      final target = _tile._isSelected ? 1.0 : 0.0;
       if (MediaQuery.disableAnimationsOf(context)) {
         _selectedAnim.value = target;
       } else {
-        _selectedAnim.animateWith(
-          SpringSimulation(
-            _M3ESpec.defaultEffects,
-            _selectedAnim.value,
-            target,
-            _selectedAnim.velocity,
-          ),
-        );
+        _selectedAnim.animateWith(SpringSimulation(
+          SettingsTileTokens.defaultEffects,
+          _selectedAnim.value,
+          target,
+          _selectedAnim.velocity,
+        ));
       }
     }
   }
@@ -484,212 +422,348 @@ class _SegmentedTileContainerState extends State<_SegmentedTileContainer>
     if (nextTop == _targetTop && nextBottom == _targetBottom) return;
     _targetTop = nextTop;
     _targetBottom = nextBottom;
-
     if (MediaQuery.disableAnimationsOf(context)) {
-      _topRadius.value = nextTop;
-      _bottomRadius.value = nextBottom;
+      _topR.value = nextTop;
+      _bottomR.value = nextBottom;
       return;
     }
-    _animateSpring(_topRadius, nextTop);
-    _animateSpring(_bottomRadius, nextBottom);
-  }
-
-  void _animateSpring(AnimationController controller, double target) {
-    controller.animateWith(
-      SpringSimulation(
-        _M3ESpec.fastSpatial,
-        controller.value,
+    for (final (c, target) in [(_topR, nextTop), (_bottomR, nextBottom)]) {
+      c.animateWith(SpringSimulation(
+        SettingsTileTokens.fastSpatial,
+        c.value,
         target,
-        controller.velocity,
+        c.velocity,
         tolerance: const Tolerance(distance: 0.05, velocity: 0.05),
-      ),
-    );
-  }
-
-  void _setInteraction({bool? pressed, bool? hovered, bool? focused}) {
-    if (!widget.enabled || !widget.interactive) return;
-    _pressed = pressed ?? _pressed;
-    _hovered = hovered ?? _hovered;
-    _focused = focused ?? _focused;
-    _syncRadii();
+      ));
+    }
   }
 
   @override
   void dispose() {
-    _topRadius.dispose();
-    _bottomRadius.dispose();
+    _states.removeListener(_onStatesChanged);
+    _states.dispose();
+    _topR.dispose();
+    _bottomR.dispose();
     _selectedAnim.dispose();
+    _textController?.dispose();
+    _focusNode?.dispose();
     super.dispose();
   }
 
-  Widget _buildBody({
-    required TextTheme textTheme,
-    required Color contentColor,
-    required Color secondaryColor,
-  }) {
-    final titleColumn = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DefaultTextStyle.merge(
-          style: textTheme.bodyLarge?.copyWith(color: contentColor),
-          child: widget.title,
+  Widget _slot(Widget child, Color color, TextStyle? style) => IconTheme.merge(
+        data: IconThemeData(color: color, size: SettingsTileTokens.iconSize),
+        child: DefaultTextStyle.merge(
+          style: style?.copyWith(color: color),
+          child: child,
         ),
-        if (widget.description != null)
-          DefaultTextStyle.merge(
-            style: textTheme.bodyMedium?.copyWith(color: secondaryColor),
-            child: widget.description!,
+      );
+
+  Widget? _buildControl(ColorScheme cs) => switch (_tile.tileType) {
+        SettingsTileType.switchTile => SizedBox(
+            width: SettingsTileTokens.switchWidth,
+            height: SettingsTileTokens.switchHeight,
+            child: OverflowBox(
+              minWidth: SettingsTileTokens.switchWidth,
+              maxWidth: SettingsTileTokens.switchWidth,
+              minHeight: 40,
+              maxHeight: 40,
+              child: Switch(
+                thumbIcon: SettingsTile.thumbIcon,
+                value: _tile.initialValue ?? true,
+                onChanged: _tile.enabled ? _tile.onToggle : null,
+                padding: EdgeInsets.zero,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                splashRadius: SettingsTileTokens.controlSplashRadius,
+              ),
+            ),
+          ),
+        SettingsTileType.checkboxTile => Checkbox(
+            tristate: true,
+            value: _tile.initialValue,
+            onChanged: _tile.enabled ? _tile.onToggle : null,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+            splashRadius: SettingsTileTokens.controlSplashRadius,
+          ),
+        SettingsTileType.radioTile => RadioGroup<T>(
+            groupValue: _tile.groupValue,
+            onChanged: (v) {
+              if (_tile.enabled) _tile.onChanged?.call(v);
+            },
+            child: Radio<T>(
+              value: _tile.radioValue,
+              enabled: _tile.enabled && _tile.onChanged != null,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+              splashRadius: SettingsTileTokens.controlSplashRadius,
+              innerRadius: const WidgetStatePropertyAll(
+                  SettingsTileTokens.radioDotRadius),
+              side: WidgetStateBorderSide.resolveWith((s) {
+                final color = s.contains(WidgetState.disabled)
+                    ? cs.onSurface
+                        .withValues(alpha: SettingsTileTokens.disabledOpacity)
+                    : s.contains(WidgetState.selected)
+                        ? cs.primary
+                        : (s.contains(WidgetState.pressed) ||
+                                s.contains(WidgetState.hovered) ||
+                                s.contains(WidgetState.focused))
+                            ? cs.onSurface
+                            : cs.onSurfaceVariant;
+                return BorderSide(
+                  color: color,
+                  width: SettingsTileTokens.radioStrokeWidth,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                );
+              }),
+            ),
+          ),
+        _ => null,
+      };
+
+  Widget _buildBody(ThemeData theme, Color content, Color secondary) {
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
+    final isSlider = _tile.tileType == SettingsTileType.sliderTile;
+    final disabled =
+        cs.onSurface.withValues(alpha: SettingsTileTokens.disabledOpacity);
+    final labelBase = tt.bodyLarge ?? const TextStyle(fontSize: 16);
+
+    final control = _buildControl(cs);
+    final trailingItems = [
+      if (_tile.trailing != null) _tile.trailing!,
+      if (control != null) control,
+      if (_tile.value != null) _tile.value!,
+    ];
+
+    final Widget center = _isTextField
+        ? TextFormField(
+            controller: _tile.controller ?? _textController!,
+            focusNode: _focusNode,
+            statesController: _states,
+            enabled: _tile.enabled,
+            obscureText: _tile.obscureText,
+            keyboardType: _tile.keyboardType,
+            textInputAction: _tile.textInputAction,
+            maxLines: 1,
+            validator: _tile.validator,
+            forceErrorText: _tile.errorText,
+            onChanged: _tile.onTextChanged,
+            onFieldSubmitted: _tile.onTextSubmitted,
+            cursorColor: cs.primary,
+            cursorErrorColor: cs.error,
+            style: tt.bodyLarge?.copyWith(color: content),
+            errorBuilder: (_, msg) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(msg, style: tt.bodySmall?.copyWith(color: cs.error)),
+            ),
+            decoration: InputDecoration(
+              label: _tile.title,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              labelStyle: labelBase.copyWith(color: secondary),
+              // InputDecorator scales floatingLabelStyle by 0.75 (16sp -> 12sp).
+              floatingLabelStyle: WidgetStateTextStyle.resolveWith((s) {
+                final color = s.contains(WidgetState.disabled)
+                    ? disabled
+                    : s.contains(WidgetState.error)
+                        ? cs.error
+                        : s.contains(WidgetState.focused)
+                            ? cs.primary
+                            : cs.onSurfaceVariant;
+                return labelBase.copyWith(color: color);
+              }),
+              hintText: _tile.hintText,
+              hintStyle: tt.bodyLarge?.copyWith(color: secondary),
+              helperText: _tile.helperText,
+              helperMaxLines: 4,
+              helperStyle: tt.bodySmall?.copyWith(color: secondary),
+              suffixIcon: _tile.suffixIcon == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 4),
+                      child: _tile.suffixIcon!,
+                    ),
+              suffixIconColor: WidgetStateColor.resolveWith(
+                  (s) => s.contains(WidgetState.disabled)
+                      ? disabled
+                      : cs.onSurfaceVariant),
+              filled: false,
+              border: InputBorder.none,
+              visualDensity: VisualDensity.standard,
+              contentPadding: EdgeInsetsDirectional.only(
+                top: SettingsTileTokens.textFieldVerticalPadding,
+                bottom: _tile.helperText == null
+                    ? SettingsTileTokens.textFieldVerticalPadding
+                    : SettingsTileTokens.textFieldHelperBottomPadding,
+              ),
+            ),
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DefaultTextStyle.merge(
+                style: tt.bodyLarge?.copyWith(color: content),
+                child: _tile.title,
+              ),
+              if (_tile.description != null)
+                DefaultTextStyle.merge(
+                  style: tt.bodyMedium?.copyWith(color: secondary),
+                  child: _tile.description!,
+                ),
+            ],
+          );
+
+    final header = Row(
+      children: [
+        Expanded(child: center),
+        if (trailingItems.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: SettingsTileTokens.betweenSpace,
+            ),
+            child: _slot(
+              trailingItems.length == 1
+                  ? trailingItems.first
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: SettingsTileTokens.betweenSpace,
+                      children: trailingItems,
+                    ),
+              secondary,
+              tt.labelLarge,
+            ),
           ),
       ],
     );
 
-    final leadingWidget = widget.leading == null
-        ? null
-        : IconTheme.merge(
-            data: IconThemeData(color: secondaryColor, size: _M3ESpec.iconSize),
-            child: DefaultTextStyle.merge(
-              style: textTheme.titleMedium?.copyWith(color: secondaryColor),
-              child: widget.leading!,
-            ),
-          );
-
-    final trailingWidget = widget.trailing == null
-        ? null
-        : IconTheme.merge(
-            data: IconThemeData(color: secondaryColor, size: _M3ESpec.iconSize),
-            child: DefaultTextStyle.merge(
-              style: textTheme.labelLarge?.copyWith(color: secondaryColor),
-              child: widget.trailing!,
-            ),
-          );
-
-    final bool hasSlider = widget.slider != null;
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _M3ESpec.minHeight),
+    final Widget body = ConstrainedBox(
+      constraints:
+          const BoxConstraints(minHeight: SettingsTileTokens.minHeight),
       child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: _M3ESpec.horizontalPadding,
-          vertical: _M3ESpec.verticalPadding,
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: SettingsTileTokens.horizontalPadding,
+          vertical: _isTextField ? 0 : SettingsTileTokens.verticalPadding,
         ),
         child: Row(
           crossAxisAlignment:
-              hasSlider ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+              isSlider ? CrossAxisAlignment.start : CrossAxisAlignment.center,
           children: [
-            if (leadingWidget != null) ...[
-              leadingWidget,
-              const SizedBox(width: _M3ESpec.betweenSpace),
+            if (_tile.leading != null) ...[
+              _slot(_tile.leading!, secondary, tt.titleMedium),
+              const SizedBox(width: SettingsTileTokens.betweenSpace),
             ],
             Expanded(
-              child: hasSlider
+              child: isSlider
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(child: titleColumn),
-                            if (trailingWidget != null) ...[
-                              const SizedBox(width: _M3ESpec.betweenSpace),
-                              trailingWidget,
-                            ],
-                          ],
+                        header,
+                        SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            year2023: false,
+                            trackHeight: SettingsTileTokens.sliderTrackHeight,
+                            trackGap: SettingsTileTokens.sliderTrackGap,
+                            overlayShape: SliderComponentShape.noOverlay,
+                          ),
+                          child: Slider(
+                            value: _tile.sliderValue,
+                            min: _tile.min,
+                            max: _tile.max,
+                            divisions: _tile.divisions,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal:
+                                  SettingsTileTokens.sliderHandleWidth / 2,
+                            ),
+                            showValueIndicator: ShowValueIndicator.never,
+                            onChanged:
+                                _tile.enabled ? _tile.onSliderChanged : null,
+                          ),
                         ),
-                        widget.slider!,
                       ],
                     )
-                  : Row(
-                      children: [
-                        Expanded(child: titleColumn),
-                        if (trailingWidget != null) ...[
-                          const SizedBox(width: _M3ESpec.betweenSpace),
-                          trailingWidget,
-                        ],
-                      ],
-                    ),
+                  : header,
             ),
           ],
         ),
       ),
     );
+
+    return _isTextField
+        ? GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: _tile.enabled ? _focusNode!.requestFocus : null,
+            child: body,
+          )
+        : body;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final canTap = widget.enabled && widget.onTap != null;
+    final cs = theme.colorScheme;
+    final canTap = _tile.enabled && _tile._isInteractive;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_topRadius, _bottomRadius, _selectedAnim]),
+      animation: Listenable.merge([_topR, _bottomR, _selectedAnim]),
       builder: (context, _) {
         final t = _selectedAnim.value.clamp(0.0, 1.0);
-        final Color containerColor;
-        final Color contentColor;
-        final Color secondaryColor;
+        Color container = cs.surfaceContainer;
+        Color content = cs.onSurface;
+        Color secondary = cs.onSurfaceVariant;
 
-        if (!widget.enabled) {
-          containerColor = colorScheme.surfaceContainer;
-          contentColor = secondaryColor = colorScheme.onSurface
-              .withValues(alpha: _M3ESpec.disabledOpacity);
+        if (!_tile.enabled) {
+          content = secondary = cs.onSurface
+              .withValues(alpha: SettingsTileTokens.disabledOpacity);
+        } else if (_isTextField) {
+          if (_fieldHovered) {
+            container = Color.alphaBlend(
+              cs.onSurface.withValues(alpha: SettingsTileTokens.hoverOpacity),
+              container,
+            );
+          }
         } else {
-          containerColor = Color.lerp(
-            colorScheme.surfaceContainer,
-            colorScheme.secondaryContainer,
-            t,
-          )!;
-          contentColor = Color.lerp(
-            colorScheme.onSurface,
-            colorScheme.onSecondaryContainer,
-            t,
-          )!;
-          secondaryColor = Color.lerp(
-            colorScheme.onSurfaceVariant,
-            colorScheme.onSecondaryContainer,
-            t,
-          )!;
+          container =
+              Color.lerp(cs.surfaceContainer, cs.secondaryContainer, t)!;
+          content = Color.lerp(cs.onSurface, cs.onSecondaryContainer, t)!;
+          secondary =
+              Color.lerp(cs.onSurfaceVariant, cs.onSecondaryContainer, t)!;
         }
 
         final shape = RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(math.max(0.0, _topRadius.value)),
-            bottom: Radius.circular(math.max(0.0, _bottomRadius.value)),
+            top: Radius.circular(math.max(0, _topR.value)),
+            bottom: Radius.circular(math.max(0, _bottomR.value)),
           ),
         );
 
-        final body = _buildBody(
-          textTheme: theme.textTheme,
-          contentColor: contentColor,
-          secondaryColor: secondaryColor,
-        );
+        final body = _buildBody(theme, content, secondary);
 
         return Material(
           animationDuration: Duration.zero,
-          color: containerColor,
+          color: container,
           shape: shape,
           clipBehavior: Clip.antiAlias,
-          child: widget.interactive
+          child: _tile._isInteractive
               ? InkWell(
-                  onTap: canTap ? widget.onTap : null,
-                  onHighlightChanged: (v) => _setInteraction(pressed: v),
-                  onHover: (v) => _setInteraction(hovered: v),
-                  onFocusChange: (v) => _setInteraction(focused: v),
+                  onTap: canTap ? () => _tile._handleTap(context) : null,
+                  statesController: _states,
                   customBorder: shape,
                   mouseCursor: canTap
                       ? SystemMouseCursors.click
                       : SystemMouseCursors.basic,
-                  overlayColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.pressed)) {
-                      return contentColor
-                          .withValues(alpha: _M3ESpec.pressedOpacity);
+                  overlayColor: WidgetStateProperty.resolveWith((s) {
+                    if (s.contains(WidgetState.pressed)) {
+                      return content.withValues(
+                          alpha: SettingsTileTokens.pressedOpacity);
                     }
-                    if (states.contains(WidgetState.focused)) {
-                      return contentColor
-                          .withValues(alpha: _M3ESpec.focusOpacity);
+                    if (s.contains(WidgetState.focused)) {
+                      return content.withValues(
+                          alpha: SettingsTileTokens.focusOpacity);
                     }
-                    if (states.contains(WidgetState.hovered)) {
-                      return contentColor
-                          .withValues(alpha: _M3ESpec.hoverOpacity);
+                    if (s.contains(WidgetState.hovered)) {
+                      return content.withValues(
+                          alpha: SettingsTileTokens.hoverOpacity);
                     }
                     return null;
                   }),

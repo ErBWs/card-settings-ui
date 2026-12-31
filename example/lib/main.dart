@@ -47,6 +47,7 @@ _CategoryId _categoryForPath(String path) {
 
 class DemoSettingsState extends ChangeNotifier {
   bool darkMode = false;
+  String displayName = '';
   String density = densityList[0];
   List<bool?> securityItem = [false, false, false];
   bool isEnabled = true;
@@ -192,6 +193,7 @@ class GeneralSettingsPage extends StatelessWidget {
               tooltip: 'Reset defaults',
               onPressed: () => state.update(() {
                 state.darkMode = false;
+                state.displayName = '';
                 state.density = densityList[0];
               }),
             ),
@@ -209,6 +211,14 @@ class GeneralSettingsPage extends StatelessWidget {
                     onToggle: (value) => state.update(
                       () => state.darkMode = value ?? !state.darkMode,
                     ),
+                  ),
+                  SettingsTile.textField(
+                    leading: const Icon(Icons.badge_rounded),
+                    title: const Text('Display name'),
+                    hintText: 'Enter your name',
+                    initialText: state.displayName,
+                    onChanged: (value) =>
+                        state.update(() => state.displayName = value),
                   ),
                 ],
               ),
