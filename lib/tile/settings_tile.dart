@@ -542,6 +542,7 @@ class _SegmentedTileState<T> extends State<_SegmentedTile<T>>
             statesController: _states,
             enabled: _tile.enabled,
             obscureText: _tile.obscureText,
+            autocorrect: false,
             keyboardType: _tile.keyboardType,
             textInputAction: _tile.textInputAction,
             maxLines: 1,
